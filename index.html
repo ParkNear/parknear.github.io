@@ -46,7 +46,25 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 .tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;margin-right:6px}
 .nav{display:inline-block;margin-top:6px;font-weight:700;color:var(--blue);text-decoration:none}
 .empty{padding:20px 14px;color:#4b5563}
-@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:55% 45%}#list{border-left:0;border-top:1px solid var(--line)}}
+#grow{display:none}
+#side{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+#side #list{flex:1;border:0}
+@media(max-width:760px){
+ header{padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;gap:6px}
+ h1{font-size:19px}
+ header button,.lang{min-height:40px;padding:8px 11px}
+ #filters{padding:6px 10px}.chip{min-height:34px;padding:6px 10px}
+ #status{padding:4px 12px}
+ main{grid-template-columns:1fr;grid-template-rows:40% 60%;transition:grid-template-rows .25s}
+ main.big{grid-template-rows:18% 82%}
+ #map{min-height:0}
+ #side{position:relative;z-index:500;background:var(--bg)}
+ #side{border-left:0;border-top:1px solid var(--line)}
+ #grow{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:36px;border-radius:0;padding:4px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);font-size:14px}
+ #grow::before{content:'';width:40px;height:5px;border-radius:3px;background:#9ca3af}
+ #list li{padding:9px 12px}
+ .nav{margin-top:2px}
+}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1115;--ink:#eef0f3;--line:#262a31}.chip{background:#1c2027}#list li:hover{background:#171a20}.meta,#status,.empty{color:#a3aab5}}
 .lang{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;font:inherit;font-size:15px;padding:8px 6px;min-height:44px;margin-left:auto}
 .lang option{color:#101418}
@@ -81,7 +99,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 <div id="status"></div>
 <main>
   <div id="map"></div>
-  <ul id="list"><li class="empty" data-t="listEmpty"></li></ul>
+  <div id="side">
+    <button id="grow" type="button" aria-expanded="false" aria-label="List size"><span id="growIcon">▲</span></button>
+    <ul id="list"><li class="empty" data-t="listEmpty"></li></ul>
+  </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -375,6 +396,13 @@ document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () =
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
   render();
 }));
+
+$('grow').addEventListener('click', () => {
+  const big = document.querySelector('main').classList.toggle('big');
+  $('grow').setAttribute('aria-expanded', big);
+  $('growIcon').textContent = big ? '▼' : '▲';
+  setTimeout(() => map.invalidateSize(), 300);
+});
 
 applyLang();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
