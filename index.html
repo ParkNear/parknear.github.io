@@ -24,6 +24,9 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14p
 button:focus-visible,input:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
 .go{background:#ffd84a;color:#101418}
 .me{background:#fff;color:var(--blue)}
+.leave{background:#7c3aed;color:#fff}
+.legend{flex:none;font-size:14px;font-weight:700;padding:0 4px;white-space:nowrap}
+.soon{background:rgba(124,58,237,.08)}
 #filters{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;align-items:center}
 .chip{flex:none;background:#f1f3f5;color:var(--ink);padding:8px 12px;min-height:38px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -51,12 +54,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
     <button class="go" type="submit">Search</button>
   </form>
   <button class="me" id="locate" type="button">Near me</button>
+  <button class="leave" id="leave" type="button">I'm leaving my spot</button>
 </header>
 <div id="filters">
   <button class="chip" data-f="all" aria-pressed="true">All</button>
   <button class="chip" data-f="free" aria-pressed="false"><span class="dot" style="background:var(--free)"></span>Free</button>
   <button class="chip" data-f="paid" aria-pressed="false"><span class="dot" style="background:var(--paid)"></span>Paid</button>
   <button class="chip" data-f="unk" aria-pressed="false"><span class="dot" style="background:var(--unk)"></span>Unknown price</button>
+  <span class="legend"><span class="dot" style="background:#7c3aed"></span>Freeing up now</span>
 </div>
 <div id="status">Tap “Near me” to see parking around you</div>
 <main>
@@ -70,13 +75,15 @@ const OVERPASS = ['https://overpass-api.de/api/interpreter','https://overpass.pr
 const COLORS = {free:'#12a150', paid:'#e8590c', unk:'#6b7280'};
 const LABEL = {free:'Free', paid:'Paid', unk:'Price unknown'};
 const RADIUS = 1500; // metres
-let places = [], filter = 'all', here = null, layer, meMarker;
+let places = [], filter = 'all', here = null, layer, meMarker, soonLayer, soon = [], soonTimer;
+const SHARE = 'https://ntfy.sh/', CELL = 0.02, SOON_MIN = 15, SOON_COLOR = '#7c3aed';
 
 const map = L.map('map', {zoomControl:true}).setView([48.8566, 2.3522], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 layer = L.layerGroup().addTo(map);
+soonLayer = L.layerGroup().addTo(map);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -134,6 +141,9 @@ async function load(lat, lon){
     (nwr["amenity"="parking"]["access"!~"private|no"](around:${RADIUS},${lat},${lon});
      nwr["amenity"="motorcycle_parking"](around:${RADIUS},${lat},${lon}););
     out center tags 300;`;
+  loadSoon();
+  clearInterval(soonTimer);
+  soonTimer = setInterval(() => { if (!document.hidden) loadSoon(); }, 30000);
   try{
     const data = await overpass(q);
     places = data.elements.map(e => {
@@ -159,12 +169,14 @@ function render(){
       .addTo(layer).bindPopup(card(p));
   });
   const counts = places.reduce((c,p) => (c[p.price]++, c), {free:0, paid:0, unk:0});
-  status(`${places.length} found · ${counts.free} free · ${counts.paid} paid`);
-  $('list').innerHTML = shown.length ? shown.map((p,i) => `<li data-i="${i}">${card(p)}</li>`).join('')
-    : `<li class="empty">${places.length ? 'None of this type nearby. Try “All”.' : 'No parking found within 1.5 km. Try another place.'}</li>`;
-  $('list').querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', e => {
+  status(`${places.length} found · ${counts.free} free · ${counts.paid} paid` + (soon.length ? ` · ${soon.length} freeing up now` : ''));
+  const soonHtml = soon.map((p,i) => `<li class="soon" data-s="${i}">${soonCard(p)}</li>`).join('');
+  $('list').innerHTML = soonHtml + (shown.length ? shown.map((p,i) => `<li data-i="${i}">${card(p)}</li>`).join('')
+    : `<li class="empty">${places.length ? 'None of this type nearby. Try “All”.' : 'No parking found within 1.5 km. Try another place.'}</li>`);
+  $('list').querySelectorAll('li[data-i],li[data-s]').forEach(li => li.addEventListener('click', e => {
     if (e.target.closest('a')) return;
-    const p = shown[+li.dataset.i]; map.setView(p.pos, 17); p.marker.openPopup();
+    const p = li.dataset.s !== undefined ? soon[+li.dataset.s] : shown[+li.dataset.i];
+    map.setView(p.pos, 17); p.marker.openPopup();
   }));
 }
 
@@ -179,6 +191,65 @@ function card(p){
     <a class="nav" href="${apple}" target="_blank" rel="noopener">Apple Maps</a> &nbsp;
     <a class="nav" href="${google}" target="_blank" rel="noopener">Google Maps</a>`;
 }
+
+// ---- "I'm leaving my spot": shared through ntfy.sh topics, one per ~2 km map cell ----
+const cellOf = (lat, lon) => [Math.floor(lat / CELL), Math.floor(lon / CELL)];
+const enc = n => n < 0 ? 'm' + (-n) : String(n);
+const topic = (a, b) => `parknear-v1-${enc(a)}_${enc(b)}`;
+const navLinks = (la, lo) => `<a class="nav" href="https://maps.apple.com/?daddr=${la},${lo}&dirflg=d" target="_blank" rel="noopener">Apple Maps</a> &nbsp;
+    <a class="nav" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving" target="_blank" rel="noopener">Google Maps</a>`;
+
+function soonCard(p){
+  const mins = Math.max(0, Math.round((Date.now()/1000 - p.time) / 60));
+  return `<div class="name">Spot freeing up</div>
+    <div class="meta"><span class="tag" style="background:${SOON_COLOR}">${mins < 1 ? 'Just now' : mins + ' min ago'}</span>A driver is leaving · ${fmtDist(p.d)} away</div>
+    ${navLinks(p.pos[0], p.pos[1])}`;
+}
+
+async function loadSoon(){
+  if (!here) return;
+  const [a, b] = cellOf(here[0], here[1]), topics = [];
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) topics.push(topic(a + i, b + j));
+  try{
+    const r = await fetch(`${SHARE}${topics.join(',')}/json?poll=1&since=${SOON_MIN}m`);
+    if (!r.ok) return;
+    const now = Date.now() / 1000;
+    soon = (await r.text()).split('\n').map(line => {
+      try{
+        const m = JSON.parse(line);
+        if (m.event !== 'message' || now - m.time > SOON_MIN * 60) return null;
+        const v = JSON.parse(m.message), pos = [+v.lat, +v.lon];
+        if (!isFinite(pos[0]) || !isFinite(pos[1]) || Math.abs(pos[0]) > 90 || Math.abs(pos[1]) > 180) return null;
+        const d = dist(here, pos);
+        return d <= 3000 ? {pos, time: m.time, d} : null;
+      }catch(e){ return null; }
+    }).filter(Boolean).sort((x, y) => y.time - x.time);
+    soonLayer.clearLayers();
+    soon.forEach(p => {
+      p.marker = L.circleMarker(p.pos, {radius:11, color:'#fff', weight:3, fillColor:SOON_COLOR, fillOpacity:1})
+        .addTo(soonLayer).bindPopup(soonCard(p));
+    });
+    if (places.length || soon.length) render();
+  }catch(e){}
+}
+
+$('leave').addEventListener('click', () => {
+  const last = +localStorage.getItem('parknear-left') || 0;
+  if (Date.now() - last < 120000) return status('Thanks, your spot is already shared.');
+  if (!navigator.geolocation) return status('Location is not available on this phone.');
+  status('Sharing your spot…');
+  navigator.geolocation.getCurrentPosition(async p => {
+    const lat = +p.coords.latitude.toFixed(5), lon = +p.coords.longitude.toFixed(5);
+    const [a, b] = cellOf(lat, lon);
+    try{
+      const r = await fetch(SHARE + topic(a, b), {method:'POST', body: JSON.stringify({lat, lon})});
+      if (!r.ok) throw new Error();
+      localStorage.setItem('parknear-left', Date.now());
+      if (!here) await load(lat, lon); else await loadSoon();
+      status(`Thank you! Drivers near you can see your spot for ${SOON_MIN} minutes.`);
+    }catch(e){ status('Could not share your spot. Check your internet and try again.'); }
+  }, () => status('Location blocked. Allow it in Settings to share your spot.'), {enableHighAccuracy:true, timeout:15000});
+});
 
 $('locate').addEventListener('click', () => {
   if (!navigator.geolocation) return status('Location is not available. Use search.');
