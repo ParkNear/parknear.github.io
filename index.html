@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ParkNear: find parking near you</title>
+<meta name="description" content="Map of free and paid parking near you, anywhere in the world.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f3d91">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0f3d91;--free:#12a150;--paid:#e8590c;--unk:#6b7280;--bg:#fff;--ink:#101418;--line:#e5e7eb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:16px/1.45 Manrope,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:22px;margin:0 8px 0 0;font-weight:800;letter-spacing:-.3px}
+h1 b{color:#ffd84a}
+form{display:flex;gap:6px;flex:1 1 260px}
+input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:0}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+.go{background:#ffd84a;color:#101418}
+.me{background:#fff;color:var(--blue)}
+#filters{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;align-items:center}
+.chip{flex:none;background:#f1f3f5;color:var(--ink);padding:8px 12px;min-height:38px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#status{font-size:14px;color:#4b5563;padding:6px 14px;border-bottom:1px solid var(--line)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+#map{min-height:300px}
+#list{overflow-y:auto;border-left:1px solid var(--line);padding:0;margin:0;list-style:none}
+#list li{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+#list li:hover{background:#f8fafc}
+.name{font-weight:700}
+.meta{font-size:14px;color:#4b5563}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;margin-right:6px}
+.nav{display:inline-block;margin-top:6px;font-weight:700;color:var(--blue);text-decoration:none}
+.empty{padding:20px 14px;color:#4b5563}
+@media(max-width:760px){main{grid-template-columns:1fr;grid-template-rows:55% 45%}#list{border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--ink:#eef0f3;--line:#262a31}.chip{background:#1c2027}#list li:hover{background:#171a20}.meta,#status,.empty{color:#a3aab5}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Park<b>Near</b></h1>
+  <form id="search">
+    <input id="q" type="search" placeholder="Search a place or address" aria-label="Search a place">
+    <button class="go" type="submit">Search</button>
+  </form>
+  <button class="me" id="locate" type="button">Near me</button>
+</header>
+<div id="filters">
+  <button class="chip" data-f="all" aria-pressed="true">All</button>
+  <button class="chip" data-f="free" aria-pressed="false"><span class="dot" style="background:var(--free)"></span>Free</button>
+  <button class="chip" data-f="paid" aria-pressed="false"><span class="dot" style="background:var(--paid)"></span>Paid</button>
+  <button class="chip" data-f="unk" aria-pressed="false"><span class="dot" style="background:var(--unk)"></span>Unknown price</button>
+</div>
+<div id="status">Tap “Near me” to see parking around you</div>
+<main>
+  <div id="map"></div>
+  <ul id="list"><li class="empty">Parking places near you will appear here, closest first.</li></ul>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const OVERPASS = ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const COLORS = {free:'#12a150', paid:'#e8590c', unk:'#6b7280'};
+const LABEL = {free:'Free', paid:'Paid', unk:'Price unknown'};
+const RADIUS = 1500; // metres
+let places = [], filter = 'all', here = null, layer, meMarker;
+
+const map = L.map('map', {zoomControl:true}).setView([48.8566, 2.3522], 13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+layer = L.layerGroup().addTo(map);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status = t => $('status').textContent = t;
+
+function priceOf(t){
+  const fee = (t.fee || t['parking:fee'] || '').toLowerCase();
+  if (fee === 'no' || fee === 'free') return 'free';
+  if (fee === 'yes' || fee.includes('@') || /\d/.test(fee) || t.charge) return 'paid';
+  if (t.access === 'customers') return 'unk';
+  return 'unk';
+}
+function typeOf(t){
+  const p = t.parking;
+  if (p === 'underground') return 'Underground';
+  if (p === 'multi-storey') return 'Parking garage';
+  if (p === 'street_side' || p === 'lane') return 'Street parking';
+  return 'Parking lot';
+}
+function dist(a, b){
+  const R = 6371000, r = Math.PI/180;
+  const dLat = (b[0]-a[0])*r, dLon = (b[1]-a[1])*r;
+  const x = Math.sin(dLat/2)**2 + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+const fmtDist = m => m < 1000 ? Math.round(m/10)*10 + ' m' : (m/1000).toFixed(1) + ' km';
+
+async function overpass(q){
+  for (const url of OVERPASS){
+    try{
+      const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q)});
+      if (r.ok) return await r.json();
+    }catch(e){}
+  }
+  throw new Error('Map data server is busy. Try again in a minute.');
+}
+
+async function load(lat, lon){
+  here = [lat, lon];
+  status('Looking for parking…');
+  layer.clearLayers();
+  map.setView(here, 15);
+  if (meMarker) meMarker.remove();
+  meMarker = L.circleMarker(here, {radius:9, color:'#fff', weight:3, fillColor:'#1d4ed8', fillOpacity:1}).addTo(map).bindPopup('You are here');
+  const q = `[out:json][timeout:25];
+    (nwr["amenity"="parking"]["access"!~"private|no"](around:${RADIUS},${lat},${lon});
+     nwr["amenity"="motorcycle_parking"](around:${RADIUS},${lat},${lon}););
+    out center tags 300;`;
+  try{
+    const data = await overpass(q);
+    places = data.elements.map(e => {
+      const t = e.tags || {};
+      const pos = e.type === 'node' ? [e.lat, e.lon] : e.center ? [e.center.lat, e.center.lon] : null;
+      if (!pos) return null;
+      return {
+        pos, t, price: priceOf(t), kind: t.amenity === 'motorcycle_parking' ? 'Motorbike parking' : typeOf(t),
+        name: t.name || t.operator || '',
+        spaces: t.capacity, hours: t.opening_hours, max: t.maxstay,
+        d: dist(here, pos)
+      };
+    }).filter(Boolean).sort((a,b) => a.d - b.d);
+    render();
+  }catch(err){ status(err.message); }
+}
+
+function render(){
+  layer.clearLayers();
+  const shown = places.filter(p => filter === 'all' || p.price === filter);
+  shown.forEach((p, i) => {
+    p.marker = L.circleMarker(p.pos, {radius:8, color:'#fff', weight:2, fillColor:COLORS[p.price], fillOpacity:.95})
+      .addTo(layer).bindPopup(card(p));
+  });
+  const counts = places.reduce((c,p) => (c[p.price]++, c), {free:0, paid:0, unk:0});
+  status(`${places.length} found · ${counts.free} free · ${counts.paid} paid`);
+  $('list').innerHTML = shown.length ? shown.map((p,i) => `<li data-i="${i}">${card(p)}</li>`).join('')
+    : `<li class="empty">${places.length ? 'None of this type nearby. Try “All”.' : 'No parking found within 1.5 km. Try another place.'}</li>`;
+  $('list').querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', e => {
+    if (e.target.closest('a')) return;
+    const p = shown[+li.dataset.i]; map.setView(p.pos, 17); p.marker.openPopup();
+  }));
+}
+
+function card(p){
+  const [la, lo] = p.pos;
+  const extra = [p.spaces && `${esc(p.spaces)} spaces`, p.hours && `Open: ${esc(p.hours)}`, p.max && `Max stay: ${esc(p.max)}`].filter(Boolean).join(' · ');
+  const apple = `https://maps.apple.com/?daddr=${la},${lo}&dirflg=d`;
+  const google = `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving`;
+  return `<div class="name">${esc(p.name || p.kind)}</div>
+    <div class="meta"><span class="tag" style="background:${COLORS[p.price]}">${LABEL[p.price]}</span>${p.name ? esc(p.kind) + ' · ' : ''}${fmtDist(p.d)} away</div>
+    ${extra ? `<div class="meta">${extra}</div>` : ''}
+    <a class="nav" href="${apple}" target="_blank" rel="noopener">Apple Maps</a> &nbsp;
+    <a class="nav" href="${google}" target="_blank" rel="noopener">Google Maps</a>`;
+}
+
+$('locate').addEventListener('click', () => {
+  if (!navigator.geolocation) return status('Location is not available. Use search.');
+  status('Finding your location…');
+  navigator.geolocation.getCurrentPosition(
+    p => load(p.coords.latitude, p.coords.longitude),
+    () => status('Location blocked. Allow it in Settings, or use search.'),
+    {enableHighAccuracy:true, timeout:15000}
+  );
+});
+
+$('search').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if (!q) return;
+  status('Searching…');
+  try{
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+    const [hit] = await r.json();
+    if (!hit) return status('Place not found. Try another name.');
+    load(+hit.lat, +hit.lon);
+  }catch(err){ status('Search failed. Check your internet.'); }
+});
+
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  filter = b.dataset.f;
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+  render();
+}));
+}
+</script>
+</body>
+</html>
