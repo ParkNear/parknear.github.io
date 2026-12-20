@@ -1,7 +1,7 @@
 // ParkNear service worker: keeps the app screen available offline.
 // Map tiles and parking data always come fresh from the internet.
-const CACHE = 'parknear-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'parknear-v3';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './IMG_7416.png', './IMG_7417.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
