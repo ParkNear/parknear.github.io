@@ -74,6 +74,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 .leaflet-container{direction:ltr}.leaflet-popup-content{direction:var(--dir,ltr)}
 
 [lang=ar] body,[lang=ary] body{font-family:Cairo,Manrope,system-ui,sans-serif}
+.accpin{width:24px;height:24px;border-radius:6px;background:#0057b8;color:#fff;border:2px solid #fff;font-size:15px;line-height:20px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .fol{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);font-size:15px}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:1000;background:#101418;color:#fff;border-radius:14px;padding:12px 14px;display:none;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:480px;margin:0 auto}
 #toast.on{display:flex}#toast span{flex:1;font-size:15px}
@@ -102,6 +103,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 </header>
 <div id="filters">
   <button class="chip" data-f="all" aria-pressed="true" data-t="all"></button>
+  <button class="chip" data-f="acc" aria-pressed="false" data-t="accChip"></button>
   <button class="chip" data-f="free" aria-pressed="false"><span class="dot" style="background:var(--free)"></span><span data-t="free"></span></button>
   <button class="chip" data-f="paid" aria-pressed="false"><span class="dot" style="background:var(--paid)"></span><span data-t="paid"></span></button>
   <button class="chip" data-f="unk" aria-pressed="false"><span class="dot" style="background:var(--unk)"></span><span data-t="unk"></span></button>
@@ -121,7 +123,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 <script>
 {
 const T = {
-en:{follow:'Follow us',followMsg:'Found a spot? Follow us for updates and new apps ❤',searchPh:'Search a place or address',search:'Search',nearMe:'Near me',leaving:"I'm leaving my spot",all:'All',free:'Free',paid:'Paid',unk:'Unknown price',soonLegend:'Freeing up now',
+en:{accChip:'♿ Accessible',accSpace:'Accessible parking space',accSpots:'{n} accessible spots',accCount:' · {a} ♿',follow:'Follow us',followMsg:'Found a spot? Follow us for updates and new apps ❤',searchPh:'Search a place or address',search:'Search',nearMe:'Near me',leaving:"I'm leaving my spot",all:'All',free:'Free',paid:'Paid',unk:'Unknown price',soonLegend:'Freeing up now',
  start:'Tap “Near me” to see parking around you',listEmpty:'Parking places near you will appear here, closest first.',looking:'Looking for parking…',retry:'Server busy, trying again…',busy:'Map data server is busy. Try again in a minute.',
  priceUnk:'Price unknown',underground:'Underground',garage:'Parking garage',street:'Street parking',lot:'Parking lot',moto:'Motorbike parking',here:'You are here',
  found:'{n} found · {f} free · {p} paid',soonCount:' · {s} freeing up now',noneType:'None of this type nearby. Try “All”.',noneAll:'No parking found within 1.5 km. Try another place.',
@@ -129,7 +131,7 @@ en:{follow:'Follow us',followMsg:'Found a spot? Follow us for updates and new ap
  already:'Thanks, your spot is already shared.',noLoc:'Location is not available on this phone.',sharing:'Sharing your spot…',thanks:'Thank you! Drivers near you can see your spot for 15 minutes.',
  shareFail:'Could not share your spot. Check your internet and try again.',locBlockedShare:'Location blocked. Allow it in Settings to share your spot.',noLocSearch:'Location is not available. Use search.',
  finding:'Finding your location…',locBlocked:'Location blocked. Allow it in Settings, or use search.',searching:'Searching…',notFound:'Place not found. Try another name.',searchFail:'Search failed. Check your internet.'},
-fr:{follow:'Suivez-nous',followMsg:'Place trouvée ? Suivez-nous pour les nouveautés ❤',searchPh:'Chercher un lieu ou une adresse',search:'Chercher',nearMe:'Près de moi',leaving:'Je libère ma place',all:'Tout',free:'Gratuit',paid:'Payant',unk:'Prix inconnu',soonLegend:'Se libère maintenant',
+fr:{accChip:'♿ PMR',accSpace:'Place PMR (handicapés)',accSpots:'{n} places PMR',accCount:' · {a} ♿',follow:'Suivez-nous',followMsg:'Place trouvée ? Suivez-nous pour les nouveautés ❤',searchPh:'Chercher un lieu ou une adresse',search:'Chercher',nearMe:'Près de moi',leaving:'Je libère ma place',all:'Tout',free:'Gratuit',paid:'Payant',unk:'Prix inconnu',soonLegend:'Se libère maintenant',
  start:'Touchez « Près de moi » pour voir les parkings autour de vous',listEmpty:'Les parkings proches apparaîtront ici, du plus proche au plus loin.',looking:'Recherche de parkings…',retry:'Serveur occupé, nouvel essai…',busy:'Le serveur de la carte est occupé. Réessayez dans une minute.',
  priceUnk:'Prix inconnu',underground:'Souterrain',garage:'Parking couvert',street:'Stationnement dans la rue',lot:'Parking',moto:'Parking moto',here:'Vous êtes ici',
  found:'{n} trouvés · {f} gratuits · {p} payants',soonCount:' · {s} se libèrent',noneType:'Aucun de ce type à proximité. Essayez « Tout ».',noneAll:'Aucun parking à moins de 1,5 km. Essayez un autre lieu.',
@@ -137,7 +139,7 @@ fr:{follow:'Suivez-nous',followMsg:'Place trouvée ? Suivez-nous pour les nouvea
  already:'Merci, votre place est déjà partagée.',noLoc:'La localisation n’est pas disponible sur ce téléphone.',sharing:'Partage de votre place…',thanks:'Merci ! Les conducteurs proches voient votre place pendant 15 minutes.',
  shareFail:'Impossible de partager votre place. Vérifiez Internet et réessayez.',locBlockedShare:'Localisation bloquée. Autorisez-la dans Réglages pour partager votre place.',noLocSearch:'Localisation indisponible. Utilisez la recherche.',
  finding:'Recherche de votre position…',locBlocked:'Localisation bloquée. Autorisez-la dans Réglages, ou utilisez la recherche.',searching:'Recherche…',notFound:'Lieu introuvable. Essayez un autre nom.',searchFail:'La recherche a échoué. Vérifiez Internet.'},
-ar:{follow:'تابعنا',followMsg:'وجدت مكاناً؟ تابعنا لمعرفة الجديد ❤',searchPh:'ابحث عن مكان أو عنوان',search:'بحث',nearMe:'بالقرب مني',leaving:'سأغادر مكاني',all:'الكل',free:'مجاني',paid:'مدفوع',unk:'السعر غير معروف',soonLegend:'يتحرر الآن',
+ar:{accChip:'♿ ذوو الإعاقة',accSpace:'موقف لذوي الإعاقة',accSpots:'{n} أماكن لذوي الإعاقة',accCount:' · {a} ♿',follow:'تابعنا',followMsg:'وجدت مكاناً؟ تابعنا لمعرفة الجديد ❤',searchPh:'ابحث عن مكان أو عنوان',search:'بحث',nearMe:'بالقرب مني',leaving:'سأغادر مكاني',all:'الكل',free:'مجاني',paid:'مدفوع',unk:'السعر غير معروف',soonLegend:'يتحرر الآن',
  start:'اضغط «بالقرب مني» لرؤية المواقف من حولك',listEmpty:'ستظهر هنا المواقف القريبة منك، الأقرب أولاً.',looking:'جارٍ البحث عن مواقف…',retry:'الخادم مشغول، نحاول مرة أخرى…',busy:'خادم بيانات الخريطة مشغول. حاول بعد دقيقة.',
  priceUnk:'السعر غير معروف',underground:'تحت الأرض',garage:'مرآب متعدد الطوابق',street:'موقف في الشارع',lot:'موقف سيارات',moto:'موقف دراجات نارية',here:'أنت هنا',
  found:'{n} موقف · {f} مجاني · {p} مدفوع',soonCount:' · {s} يتحرر الآن',noneType:'لا يوجد من هذا النوع بالقرب. جرّب «الكل».',noneAll:'لا توجد مواقف في حدود 1.5 كم. جرّب مكاناً آخر.',
@@ -145,7 +147,7 @@ ar:{follow:'تابعنا',followMsg:'وجدت مكاناً؟ تابعنا لمع
  already:'شكراً، مكانك مُشارك بالفعل.',noLoc:'تحديد الموقع غير متاح على هذا الهاتف.',sharing:'جارٍ مشاركة مكانك…',thanks:'شكراً! السائقون القريبون يرون مكانك لمدة 15 دقيقة.',
  shareFail:'تعذّرت مشاركة مكانك. تحقق من الإنترنت وحاول مجدداً.',locBlockedShare:'تحديد الموقع مُعطّل. فعّله من الإعدادات لمشاركة مكانك.',noLocSearch:'تحديد الموقع غير متاح. استخدم البحث.',
  finding:'جارٍ تحديد موقعك…',locBlocked:'تحديد الموقع مُعطّل. فعّله من الإعدادات أو استخدم البحث.',searching:'جارٍ البحث…',notFound:'لم يتم العثور على المكان. جرّب اسماً آخر.',searchFail:'فشل البحث. تحقق من الإنترنت.'},
-es:{follow:'Síguenos',followMsg:'¿Encontraste sitio? Síguenos para novedades ❤',searchPh:'Busca un lugar o dirección',search:'Buscar',nearMe:'Cerca de mí',leaving:'Dejo mi plaza',all:'Todo',free:'Gratis',paid:'De pago',unk:'Precio desconocido',soonLegend:'Se libera ahora',
+es:{accChip:'♿ Accesible',accSpace:'Plaza para personas con discapacidad',accSpots:'{n} plazas accesibles',accCount:' · {a} ♿',follow:'Síguenos',followMsg:'¿Encontraste sitio? Síguenos para novedades ❤',searchPh:'Busca un lugar o dirección',search:'Buscar',nearMe:'Cerca de mí',leaving:'Dejo mi plaza',all:'Todo',free:'Gratis',paid:'De pago',unk:'Precio desconocido',soonLegend:'Se libera ahora',
  start:'Toca «Cerca de mí» para ver aparcamientos a tu alrededor',listEmpty:'Aquí aparecerán los aparcamientos cercanos, del más cercano al más lejano.',looking:'Buscando aparcamiento…',retry:'Servidor ocupado, reintentando…',busy:'El servidor del mapa está ocupado. Inténtalo en un minuto.',
  priceUnk:'Precio desconocido',underground:'Subterráneo',garage:'Garaje',street:'Aparcamiento en la calle',lot:'Aparcamiento',moto:'Aparcamiento de motos',here:'Estás aquí',
  found:'{n} encontrados · {f} gratis · {p} de pago',soonCount:' · {s} se liberan',noneType:'No hay de este tipo cerca. Prueba «Todo».',noneAll:'No hay aparcamientos a menos de 1,5 km. Prueba otro lugar.',
@@ -153,7 +155,7 @@ es:{follow:'Síguenos',followMsg:'¿Encontraste sitio? Síguenos para novedades 
  already:'Gracias, tu plaza ya está compartida.',noLoc:'La ubicación no está disponible en este teléfono.',sharing:'Compartiendo tu plaza…',thanks:'¡Gracias! Los conductores cercanos verán tu plaza durante 15 minutos.',
  shareFail:'No se pudo compartir tu plaza. Revisa tu conexión e inténtalo de nuevo.',locBlockedShare:'Ubicación bloqueada. Actívala en Ajustes para compartir tu plaza.',noLocSearch:'Ubicación no disponible. Usa la búsqueda.',
  finding:'Buscando tu ubicación…',locBlocked:'Ubicación bloqueada. Actívala en Ajustes o usa la búsqueda.',searching:'Buscando…',notFound:'Lugar no encontrado. Prueba otro nombre.',searchFail:'La búsqueda falló. Revisa tu conexión.'},
-it:{follow:'Seguici',followMsg:'Trovato posto? Seguici per le novità ❤',searchPh:'Cerca un luogo o indirizzo',search:'Cerca',nearMe:'Vicino a me',leaving:'Libero il mio posto',all:'Tutti',free:'Gratis',paid:'A pagamento',unk:'Prezzo sconosciuto',soonLegend:'Si libera ora',
+it:{accChip:'♿ Disabili',accSpace:'Posto per disabili',accSpots:'{n} posti per disabili',accCount:' · {a} ♿',follow:'Seguici',followMsg:'Trovato posto? Seguici per le novità ❤',searchPh:'Cerca un luogo o indirizzo',search:'Cerca',nearMe:'Vicino a me',leaving:'Libero il mio posto',all:'Tutti',free:'Gratis',paid:'A pagamento',unk:'Prezzo sconosciuto',soonLegend:'Si libera ora',
  start:'Tocca «Vicino a me» per vedere i parcheggi intorno a te',listEmpty:'Qui appariranno i parcheggi vicini, dal più vicino.',looking:'Cerco parcheggi…',retry:'Server occupato, riprovo…',busy:'Il server della mappa è occupato. Riprova tra un minuto.',
  priceUnk:'Prezzo sconosciuto',underground:'Sotterraneo',garage:'Autosilo',street:'Parcheggio su strada',lot:'Parcheggio',moto:'Parcheggio moto',here:'Sei qui',
  found:'{n} trovati · {f} gratis · {p} a pagamento',soonCount:' · {s} si liberano',noneType:'Nessuno di questo tipo nei dintorni. Prova «Tutti».',noneAll:'Nessun parcheggio entro 1,5 km. Prova un altro luogo.',
@@ -161,7 +163,7 @@ it:{follow:'Seguici',followMsg:'Trovato posto? Seguici per le novità ❤',searc
  already:'Grazie, il tuo posto è già condiviso.',noLoc:'La posizione non è disponibile su questo telefono.',sharing:'Condivido il tuo posto…',thanks:'Grazie! Gli automobilisti vicini vedono il tuo posto per 15 minuti.',
  shareFail:'Impossibile condividere il posto. Controlla internet e riprova.',locBlockedShare:'Posizione bloccata. Attivala nelle Impostazioni per condividere il posto.',noLocSearch:'Posizione non disponibile. Usa la ricerca.',
  finding:'Cerco la tua posizione…',locBlocked:'Posizione bloccata. Attivala nelle Impostazioni o usa la ricerca.',searching:'Cerco…',notFound:'Luogo non trovato. Prova un altro nome.',searchFail:'Ricerca non riuscita. Controlla internet.'},
-ary:{follow:'تابعنا',followMsg:'لقيتي البلاصة؟ تابعنا باش تعرف الجديد ❤',searchPh:'قلّب على بلاصة ولا عنوان',search:'قلّب',nearMe:'قريب ليا',leaving:'غادي نخوي بلاصتي',all:'كلشي',free:'فابور',paid:'بالخلاص',unk:'الثمن ما معروفش',soonLegend:'كتخوى دابا',
+ary:{accChip:'♿ ذوي الإعاقة',accSpace:'بلاصة لذوي الإعاقة',accSpots:'{n} بلايص لذوي الإعاقة',accCount:' · {a} ♿',follow:'تابعنا',followMsg:'لقيتي البلاصة؟ تابعنا باش تعرف الجديد ❤',searchPh:'قلّب على بلاصة ولا عنوان',search:'قلّب',nearMe:'قريب ليا',leaving:'غادي نخوي بلاصتي',all:'كلشي',free:'فابور',paid:'بالخلاص',unk:'الثمن ما معروفش',soonLegend:'كتخوى دابا',
  start:'ورّك على «قريب ليا» باش تشوف الباركينات اللي حداك',listEmpty:'هنا غادي يبانو الباركينات اللي قراب ليك، الأقرب هو الأول.',looking:'كنقلّب على الباركينات…',retry:'السيرفور عامر، كنعاودو…',busy:'السيرفور ديال الخريطة عامر. عاود من بعد دقيقة.',
  priceUnk:'الثمن ما معروفش',underground:'تحت الأرض',garage:'باركينگ بالطبقات',street:'بلاصة فالزنقة',lot:'باركينگ',moto:'باركينگ ديال الموطورات',here:'نتا هنا',
  found:'{n} باركينگ · {f} فابور · {p} بالخلاص',soonCount:' · {s} كيتخواو دابا',noneType:'ما كاين حتى واحد من هاد النوع قريب. جرّب «كلشي».',noneAll:'ما كاين حتى باركينگ فـ 1.5 كم. جرّب بلاصة أخرى.',
@@ -169,7 +171,7 @@ ary:{follow:'تابعنا',followMsg:'لقيتي البلاصة؟ تابعنا �
  already:'شكراً، بلاصتك ديجا تشاركات.',noLoc:'تحديد البلاصة ما خدامش فهاد التيليفون.',sharing:'كنشاركو بلاصتك…',thanks:'شكراً! السائقين اللي حداك غادي يشوفو بلاصتك 15 دقيقة.',
  shareFail:'ما قدرناش نشاركو بلاصتك. شوف الأنترنيت وعاود.',locBlockedShare:'تحديد البلاصة مسدود. حلّو فـ Réglages باش تشارك بلاصتك.',noLocSearch:'تحديد البلاصة ما خدامش. ستعمل البحث.',
  finding:'كنقلّبو فين نتا…',locBlocked:'تحديد البلاصة مسدود. حلّو فـ Réglages ولا ستعمل البحث.',searching:'كنقلّبو…',notFound:'ما لقيناش هاد البلاصة. جرّب سمية أخرى.',searchFail:'البحث ما خدمش. شوف الأنترنيت.'},
-pl:{follow:'Obserwuj nas',followMsg:'Znalazłeś miejsce? Obserwuj nas, by być na bieżąco ❤',searchPh:'Szukaj miejsca lub adresu',search:'Szukaj',nearMe:'W pobliżu',leaving:'Zwalniam miejsce',all:'Wszystkie',free:'Darmowe',paid:'Płatne',unk:'Cena nieznana',soonLegend:'Zwalnia się teraz',
+pl:{accChip:'♿ Dla niepełnosprawnych',accSpace:'Miejsce dla niepełnosprawnych',accSpots:'{n} miejsc dla niepełnosprawnych',accCount:' · {a} ♿',follow:'Obserwuj nas',followMsg:'Znalazłeś miejsce? Obserwuj nas, by być na bieżąco ❤',searchPh:'Szukaj miejsca lub adresu',search:'Szukaj',nearMe:'W pobliżu',leaving:'Zwalniam miejsce',all:'Wszystkie',free:'Darmowe',paid:'Płatne',unk:'Cena nieznana',soonLegend:'Zwalnia się teraz',
  start:'Dotknij „W pobliżu”, aby zobaczyć parkingi wokół ciebie',listEmpty:'Tu pojawią się pobliskie parkingi, od najbliższego.',looking:'Szukam parkingów…',retry:'Serwer zajęty, próbuję ponownie…',busy:'Serwer danych mapy jest zajęty. Spróbuj za minutę.',
  priceUnk:'Cena nieznana',underground:'Podziemny',garage:'Parking wielopoziomowy',street:'Parking przy ulicy',lot:'Parking',moto:'Parking dla motocykli',here:'Jesteś tutaj',
  found:'Znaleziono {n} · {f} darmowych · {p} płatnych',soonCount:' · {s} zwalnia się',noneType:'Brak tego typu w pobliżu. Wybierz „Wszystkie”.',noneAll:'Brak parkingów w promieniu 1,5 km. Spróbuj innego miejsca.',
@@ -188,7 +190,7 @@ let lang = pick();
 const t = (k, v = {}) => (T[lang][k] ?? T.en[k]).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-const COLORS = {free:'#12a150', paid:'#e8590c', unk:'#6b7280'};
+const COLORS = {free:'#12a150', paid:'#e8590c', unk:'#6b7280'}, ACC = '#0057b8';
 const LABEL = {free:'free', paid:'paid', unk:'priceUnk'};
 const RADIUS = 1500; // metres
 let places = [], filter = 'all', here = null, layer, meMarker, soonLayer, soon = [], soonTimer, statusKey = ['start', {}];
@@ -272,16 +274,21 @@ async function load(lat, lon){
   soonTimer = setInterval(() => { if (!document.hidden) loadSoon(); }, 30000);
   const q = `[out:json][timeout:25];
     (nwr["amenity"="parking"]["access"!~"private|no"](around:${RADIUS},${lat},${lon});
-     nwr["amenity"="motorcycle_parking"](around:${RADIUS},${lat},${lon}););
-    out center tags 300;`;
+     nwr["amenity"="motorcycle_parking"](around:${RADIUS},${lat},${lon});
+     nwr["amenity"="parking_space"]["parking_space"="disabled"](around:${RADIUS},${lat},${lon});
+     nwr["amenity"="parking_space"]["disabled"="designated"](around:${RADIUS},${lat},${lon}););
+    out center tags 400;`;
   try{
     const data = await overpass(q);
     places = data.elements.map(e => {
       const tg = e.tags || {};
       const pos = e.type === 'node' ? [e.lat, e.lon] : e.center ? [e.center.lat, e.center.lon] : null;
       if (!pos) return null;
+      const accSpace = tg.amenity === 'parking_space';
+      const accN = parseInt(tg['capacity:disabled'], 10);
       return {
-        pos, price: priceOf(tg), kind: typeOf(tg),
+        pos, price: priceOf(tg), kind: accSpace ? 'accSpace' : typeOf(tg),
+        acc: accSpace || accN > 0 || tg['capacity:disabled'] === 'yes', accSpace, accN: accN > 0 ? accN : 0,
         name: tg.name || tg.operator || '',
         spaces: tg.capacity, hours: tg.opening_hours, max: tg.maxstay,
         d: dist(here, pos)
@@ -294,14 +301,17 @@ async function load(lat, lon){
 
 function render(){
   layer.clearLayers();
-  const shown = places.filter(p => filter === 'all' || p.price === filter);
+  const shown = places.filter(p => filter === 'all' || (filter === 'acc' ? p.acc : (p.price === filter && !p.accSpace)));
   shown.forEach(p => {
-    p.marker = L.circleMarker(p.pos, {radius:8, color:'#fff', weight:2, fillColor:COLORS[p.price], fillOpacity:.95})
+    p.marker = (p.accSpace
+      ? L.marker(p.pos, {icon: L.divIcon({className:'', html:'<div class="accpin">♿</div>', iconSize:[24,24], iconAnchor:[12,12]})})
+      : L.circleMarker(p.pos, {radius:8, color: p.acc ? ACC : '#fff', weight: p.acc ? 3 : 2, fillColor:COLORS[p.price], fillOpacity:.95}))
       .addTo(layer).bindPopup(card(p));
   });
   const counts = places.reduce((c,p) => (c[p.price]++, c), {free:0, paid:0, unk:0});
+  const accN = places.filter(p => p.acc).length;
   statusKey = ['found', {n: places.length, f: counts.free, p: counts.paid}];
-  $('status').textContent = t('found', statusKey[1]) + (soon.length ? t('soonCount', {s: soon.length}) : '');
+  $('status').textContent = t('found', statusKey[1]) + (accN ? t('accCount', {a: accN}) : '') + (soon.length ? t('soonCount', {s: soon.length}) : '');
   const soonHtml = soon.map((p,i) => `<li class="soon" data-s="${i}">${soonCard(p)}</li>`).join('');
   $('list').innerHTML = soonHtml + (shown.length ? shown.map((p,i) => `<li data-i="${i}">${card(p)}</li>`).join('')
     : `<li class="empty">${t(places.length ? 'noneType' : (here ? 'noneAll' : 'listEmpty'))}</li>`);
@@ -316,9 +326,9 @@ const navLinks = (la, lo) => `<a class="nav" href="https://maps.apple.com/?daddr
     <a class="nav" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving" target="_blank" rel="noopener">Google Maps</a>`;
 
 function card(p){
-  const extra = [p.spaces && t('spaces', {n: esc(p.spaces)}), p.hours && t('open', {h: esc(p.hours)}), p.max && t('max', {m: esc(p.max)})].filter(Boolean).join(' · ');
+  const extra = [p.accN && `<b style="color:${ACC}">♿ ${t('accSpots', {n: p.accN})}</b>`, p.spaces && t('spaces', {n: esc(p.spaces)}), p.hours && t('open', {h: esc(p.hours)}), p.max && t('max', {m: esc(p.max)})].filter(Boolean).join(' · ');
   return `<div class="name">${esc(p.name || t(p.kind))}</div>
-    <div class="meta"><span class="tag" style="background:${COLORS[p.price]}">${t(LABEL[p.price])}</span>${p.name ? t(p.kind) + ' · ' : ''}${t('away', {d: fmtDist(p.d)})}</div>
+    <div class="meta">${p.accSpace ? `<span class="tag" style="background:${ACC}">♿</span>` : ''}<span class="tag" style="background:${COLORS[p.price]}">${t(LABEL[p.price])}</span>${p.name ? t(p.kind) + ' · ' : ''}${t('away', {d: fmtDist(p.d)})}</div>
     ${extra ? `<div class="meta">${extra}</div>` : ''}
     ${navLinks(p.pos[0], p.pos[1])}`;
 }
