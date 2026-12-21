@@ -74,11 +74,22 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 .leaflet-container{direction:ltr}.leaflet-popup-content{direction:var(--dir,ltr)}
 
 [lang=ar] body,[lang=ary] body{font-family:Cairo,Manrope,system-ui,sans-serif}
+.fol{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);font-size:15px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:1000;background:#101418;color:#fff;border-radius:14px;padding:12px 14px;display:none;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:480px;margin:0 auto}
+#toast.on{display:flex}#toast span{flex:1;font-size:15px}
+#toast .x{background:transparent;color:#fff;min-height:40px;padding:6px 10px;font-size:20px}
+#sheet{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+#sheet .box{background:var(--bg);color:var(--ink);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px)}
+#sheet h2{margin:0 0 12px;font-size:20px}
+#sheet a{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:var(--ink);text-decoration:none;font-weight:700}
+#sheet .close{width:100%;background:#f1f3f5;color:#101418}
 </style>
 </head>
 <body>
 <header>
   <h1>Park<b>Near</b></h1>
+  <button class="fol" id="fol" type="button">❤ <span data-t="follow"></span></button>
   <select class="lang" id="lang" aria-label="Language">
     <option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option><option value="es">Español</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="ary">الدارجة</option>
   </select>
@@ -104,11 +115,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
     <ul id="list"><li class="empty" data-t="listEmpty"></li></ul>
   </div>
 </main>
+<div id="toast" role="status"><span data-t="followMsg"></span><button class="go" id="toastGo" type="button" data-t="follow"></button><button class="x" id="toastX" type="button" aria-label="Close">×</button></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="box"><h2>❤ <span data-t="follow"></span></h2><div id="links"></div><button class="close" id="sheetX" type="button">×</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const T = {
-en:{searchPh:'Search a place or address',search:'Search',nearMe:'Near me',leaving:"I'm leaving my spot",all:'All',free:'Free',paid:'Paid',unk:'Unknown price',soonLegend:'Freeing up now',
+en:{follow:'Follow us',followMsg:'Found a spot? Follow us for updates and new apps ❤',searchPh:'Search a place or address',search:'Search',nearMe:'Near me',leaving:"I'm leaving my spot",all:'All',free:'Free',paid:'Paid',unk:'Unknown price',soonLegend:'Freeing up now',
  start:'Tap “Near me” to see parking around you',listEmpty:'Parking places near you will appear here, closest first.',looking:'Looking for parking…',retry:'Server busy, trying again…',busy:'Map data server is busy. Try again in a minute.',
  priceUnk:'Price unknown',underground:'Underground',garage:'Parking garage',street:'Street parking',lot:'Parking lot',moto:'Motorbike parking',here:'You are here',
  found:'{n} found · {f} free · {p} paid',soonCount:' · {s} freeing up now',noneType:'None of this type nearby. Try “All”.',noneAll:'No parking found within 1.5 km. Try another place.',
@@ -116,7 +129,7 @@ en:{searchPh:'Search a place or address',search:'Search',nearMe:'Near me',leavin
  already:'Thanks, your spot is already shared.',noLoc:'Location is not available on this phone.',sharing:'Sharing your spot…',thanks:'Thank you! Drivers near you can see your spot for 15 minutes.',
  shareFail:'Could not share your spot. Check your internet and try again.',locBlockedShare:'Location blocked. Allow it in Settings to share your spot.',noLocSearch:'Location is not available. Use search.',
  finding:'Finding your location…',locBlocked:'Location blocked. Allow it in Settings, or use search.',searching:'Searching…',notFound:'Place not found. Try another name.',searchFail:'Search failed. Check your internet.'},
-fr:{searchPh:'Chercher un lieu ou une adresse',search:'Chercher',nearMe:'Près de moi',leaving:'Je libère ma place',all:'Tout',free:'Gratuit',paid:'Payant',unk:'Prix inconnu',soonLegend:'Se libère maintenant',
+fr:{follow:'Suivez-nous',followMsg:'Place trouvée ? Suivez-nous pour les nouveautés ❤',searchPh:'Chercher un lieu ou une adresse',search:'Chercher',nearMe:'Près de moi',leaving:'Je libère ma place',all:'Tout',free:'Gratuit',paid:'Payant',unk:'Prix inconnu',soonLegend:'Se libère maintenant',
  start:'Touchez « Près de moi » pour voir les parkings autour de vous',listEmpty:'Les parkings proches apparaîtront ici, du plus proche au plus loin.',looking:'Recherche de parkings…',retry:'Serveur occupé, nouvel essai…',busy:'Le serveur de la carte est occupé. Réessayez dans une minute.',
  priceUnk:'Prix inconnu',underground:'Souterrain',garage:'Parking couvert',street:'Stationnement dans la rue',lot:'Parking',moto:'Parking moto',here:'Vous êtes ici',
  found:'{n} trouvés · {f} gratuits · {p} payants',soonCount:' · {s} se libèrent',noneType:'Aucun de ce type à proximité. Essayez « Tout ».',noneAll:'Aucun parking à moins de 1,5 km. Essayez un autre lieu.',
@@ -124,7 +137,7 @@ fr:{searchPh:'Chercher un lieu ou une adresse',search:'Chercher',nearMe:'Près d
  already:'Merci, votre place est déjà partagée.',noLoc:'La localisation n’est pas disponible sur ce téléphone.',sharing:'Partage de votre place…',thanks:'Merci ! Les conducteurs proches voient votre place pendant 15 minutes.',
  shareFail:'Impossible de partager votre place. Vérifiez Internet et réessayez.',locBlockedShare:'Localisation bloquée. Autorisez-la dans Réglages pour partager votre place.',noLocSearch:'Localisation indisponible. Utilisez la recherche.',
  finding:'Recherche de votre position…',locBlocked:'Localisation bloquée. Autorisez-la dans Réglages, ou utilisez la recherche.',searching:'Recherche…',notFound:'Lieu introuvable. Essayez un autre nom.',searchFail:'La recherche a échoué. Vérifiez Internet.'},
-ar:{searchPh:'ابحث عن مكان أو عنوان',search:'بحث',nearMe:'بالقرب مني',leaving:'سأغادر مكاني',all:'الكل',free:'مجاني',paid:'مدفوع',unk:'السعر غير معروف',soonLegend:'يتحرر الآن',
+ar:{follow:'تابعنا',followMsg:'وجدت مكاناً؟ تابعنا لمعرفة الجديد ❤',searchPh:'ابحث عن مكان أو عنوان',search:'بحث',nearMe:'بالقرب مني',leaving:'سأغادر مكاني',all:'الكل',free:'مجاني',paid:'مدفوع',unk:'السعر غير معروف',soonLegend:'يتحرر الآن',
  start:'اضغط «بالقرب مني» لرؤية المواقف من حولك',listEmpty:'ستظهر هنا المواقف القريبة منك، الأقرب أولاً.',looking:'جارٍ البحث عن مواقف…',retry:'الخادم مشغول، نحاول مرة أخرى…',busy:'خادم بيانات الخريطة مشغول. حاول بعد دقيقة.',
  priceUnk:'السعر غير معروف',underground:'تحت الأرض',garage:'مرآب متعدد الطوابق',street:'موقف في الشارع',lot:'موقف سيارات',moto:'موقف دراجات نارية',here:'أنت هنا',
  found:'{n} موقف · {f} مجاني · {p} مدفوع',soonCount:' · {s} يتحرر الآن',noneType:'لا يوجد من هذا النوع بالقرب. جرّب «الكل».',noneAll:'لا توجد مواقف في حدود 1.5 كم. جرّب مكاناً آخر.',
@@ -132,7 +145,7 @@ ar:{searchPh:'ابحث عن مكان أو عنوان',search:'بحث',nearMe:'ب
  already:'شكراً، مكانك مُشارك بالفعل.',noLoc:'تحديد الموقع غير متاح على هذا الهاتف.',sharing:'جارٍ مشاركة مكانك…',thanks:'شكراً! السائقون القريبون يرون مكانك لمدة 15 دقيقة.',
  shareFail:'تعذّرت مشاركة مكانك. تحقق من الإنترنت وحاول مجدداً.',locBlockedShare:'تحديد الموقع مُعطّل. فعّله من الإعدادات لمشاركة مكانك.',noLocSearch:'تحديد الموقع غير متاح. استخدم البحث.',
  finding:'جارٍ تحديد موقعك…',locBlocked:'تحديد الموقع مُعطّل. فعّله من الإعدادات أو استخدم البحث.',searching:'جارٍ البحث…',notFound:'لم يتم العثور على المكان. جرّب اسماً آخر.',searchFail:'فشل البحث. تحقق من الإنترنت.'},
-es:{searchPh:'Busca un lugar o dirección',search:'Buscar',nearMe:'Cerca de mí',leaving:'Dejo mi plaza',all:'Todo',free:'Gratis',paid:'De pago',unk:'Precio desconocido',soonLegend:'Se libera ahora',
+es:{follow:'Síguenos',followMsg:'¿Encontraste sitio? Síguenos para novedades ❤',searchPh:'Busca un lugar o dirección',search:'Buscar',nearMe:'Cerca de mí',leaving:'Dejo mi plaza',all:'Todo',free:'Gratis',paid:'De pago',unk:'Precio desconocido',soonLegend:'Se libera ahora',
  start:'Toca «Cerca de mí» para ver aparcamientos a tu alrededor',listEmpty:'Aquí aparecerán los aparcamientos cercanos, del más cercano al más lejano.',looking:'Buscando aparcamiento…',retry:'Servidor ocupado, reintentando…',busy:'El servidor del mapa está ocupado. Inténtalo en un minuto.',
  priceUnk:'Precio desconocido',underground:'Subterráneo',garage:'Garaje',street:'Aparcamiento en la calle',lot:'Aparcamiento',moto:'Aparcamiento de motos',here:'Estás aquí',
  found:'{n} encontrados · {f} gratis · {p} de pago',soonCount:' · {s} se liberan',noneType:'No hay de este tipo cerca. Prueba «Todo».',noneAll:'No hay aparcamientos a menos de 1,5 km. Prueba otro lugar.',
@@ -140,7 +153,7 @@ es:{searchPh:'Busca un lugar o dirección',search:'Buscar',nearMe:'Cerca de mí'
  already:'Gracias, tu plaza ya está compartida.',noLoc:'La ubicación no está disponible en este teléfono.',sharing:'Compartiendo tu plaza…',thanks:'¡Gracias! Los conductores cercanos verán tu plaza durante 15 minutos.',
  shareFail:'No se pudo compartir tu plaza. Revisa tu conexión e inténtalo de nuevo.',locBlockedShare:'Ubicación bloqueada. Actívala en Ajustes para compartir tu plaza.',noLocSearch:'Ubicación no disponible. Usa la búsqueda.',
  finding:'Buscando tu ubicación…',locBlocked:'Ubicación bloqueada. Actívala en Ajustes o usa la búsqueda.',searching:'Buscando…',notFound:'Lugar no encontrado. Prueba otro nombre.',searchFail:'La búsqueda falló. Revisa tu conexión.'},
-it:{searchPh:'Cerca un luogo o indirizzo',search:'Cerca',nearMe:'Vicino a me',leaving:'Libero il mio posto',all:'Tutti',free:'Gratis',paid:'A pagamento',unk:'Prezzo sconosciuto',soonLegend:'Si libera ora',
+it:{follow:'Seguici',followMsg:'Trovato posto? Seguici per le novità ❤',searchPh:'Cerca un luogo o indirizzo',search:'Cerca',nearMe:'Vicino a me',leaving:'Libero il mio posto',all:'Tutti',free:'Gratis',paid:'A pagamento',unk:'Prezzo sconosciuto',soonLegend:'Si libera ora',
  start:'Tocca «Vicino a me» per vedere i parcheggi intorno a te',listEmpty:'Qui appariranno i parcheggi vicini, dal più vicino.',looking:'Cerco parcheggi…',retry:'Server occupato, riprovo…',busy:'Il server della mappa è occupato. Riprova tra un minuto.',
  priceUnk:'Prezzo sconosciuto',underground:'Sotterraneo',garage:'Autosilo',street:'Parcheggio su strada',lot:'Parcheggio',moto:'Parcheggio moto',here:'Sei qui',
  found:'{n} trovati · {f} gratis · {p} a pagamento',soonCount:' · {s} si liberano',noneType:'Nessuno di questo tipo nei dintorni. Prova «Tutti».',noneAll:'Nessun parcheggio entro 1,5 km. Prova un altro luogo.',
@@ -148,7 +161,7 @@ it:{searchPh:'Cerca un luogo o indirizzo',search:'Cerca',nearMe:'Vicino a me',le
  already:'Grazie, il tuo posto è già condiviso.',noLoc:'La posizione non è disponibile su questo telefono.',sharing:'Condivido il tuo posto…',thanks:'Grazie! Gli automobilisti vicini vedono il tuo posto per 15 minuti.',
  shareFail:'Impossibile condividere il posto. Controlla internet e riprova.',locBlockedShare:'Posizione bloccata. Attivala nelle Impostazioni per condividere il posto.',noLocSearch:'Posizione non disponibile. Usa la ricerca.',
  finding:'Cerco la tua posizione…',locBlocked:'Posizione bloccata. Attivala nelle Impostazioni o usa la ricerca.',searching:'Cerco…',notFound:'Luogo non trovato. Prova un altro nome.',searchFail:'Ricerca non riuscita. Controlla internet.'},
-ary:{searchPh:'قلّب على بلاصة ولا عنوان',search:'قلّب',nearMe:'قريب ليا',leaving:'غادي نخوي بلاصتي',all:'كلشي',free:'فابور',paid:'بالخلاص',unk:'الثمن ما معروفش',soonLegend:'كتخوى دابا',
+ary:{follow:'تابعنا',followMsg:'لقيتي البلاصة؟ تابعنا باش تعرف الجديد ❤',searchPh:'قلّب على بلاصة ولا عنوان',search:'قلّب',nearMe:'قريب ليا',leaving:'غادي نخوي بلاصتي',all:'كلشي',free:'فابور',paid:'بالخلاص',unk:'الثمن ما معروفش',soonLegend:'كتخوى دابا',
  start:'ورّك على «قريب ليا» باش تشوف الباركينات اللي حداك',listEmpty:'هنا غادي يبانو الباركينات اللي قراب ليك، الأقرب هو الأول.',looking:'كنقلّب على الباركينات…',retry:'السيرفور عامر، كنعاودو…',busy:'السيرفور ديال الخريطة عامر. عاود من بعد دقيقة.',
  priceUnk:'الثمن ما معروفش',underground:'تحت الأرض',garage:'باركينگ بالطبقات',street:'بلاصة فالزنقة',lot:'باركينگ',moto:'باركينگ ديال الموطورات',here:'نتا هنا',
  found:'{n} باركينگ · {f} فابور · {p} بالخلاص',soonCount:' · {s} كيتخواو دابا',noneType:'ما كاين حتى واحد من هاد النوع قريب. جرّب «كلشي».',noneAll:'ما كاين حتى باركينگ فـ 1.5 كم. جرّب بلاصة أخرى.',
@@ -156,7 +169,7 @@ ary:{searchPh:'قلّب على بلاصة ولا عنوان',search:'قلّب',n
  already:'شكراً، بلاصتك ديجا تشاركات.',noLoc:'تحديد البلاصة ما خدامش فهاد التيليفون.',sharing:'كنشاركو بلاصتك…',thanks:'شكراً! السائقين اللي حداك غادي يشوفو بلاصتك 15 دقيقة.',
  shareFail:'ما قدرناش نشاركو بلاصتك. شوف الأنترنيت وعاود.',locBlockedShare:'تحديد البلاصة مسدود. حلّو فـ Réglages باش تشارك بلاصتك.',noLocSearch:'تحديد البلاصة ما خدامش. ستعمل البحث.',
  finding:'كنقلّبو فين نتا…',locBlocked:'تحديد البلاصة مسدود. حلّو فـ Réglages ولا ستعمل البحث.',searching:'كنقلّبو…',notFound:'ما لقيناش هاد البلاصة. جرّب سمية أخرى.',searchFail:'البحث ما خدمش. شوف الأنترنيت.'},
-pl:{searchPh:'Szukaj miejsca lub adresu',search:'Szukaj',nearMe:'W pobliżu',leaving:'Zwalniam miejsce',all:'Wszystkie',free:'Darmowe',paid:'Płatne',unk:'Cena nieznana',soonLegend:'Zwalnia się teraz',
+pl:{follow:'Obserwuj nas',followMsg:'Znalazłeś miejsce? Obserwuj nas, by być na bieżąco ❤',searchPh:'Szukaj miejsca lub adresu',search:'Szukaj',nearMe:'W pobliżu',leaving:'Zwalniam miejsce',all:'Wszystkie',free:'Darmowe',paid:'Płatne',unk:'Cena nieznana',soonLegend:'Zwalnia się teraz',
  start:'Dotknij „W pobliżu”, aby zobaczyć parkingi wokół ciebie',listEmpty:'Tu pojawią się pobliskie parkingi, od najbliższego.',looking:'Szukam parkingów…',retry:'Serwer zajęty, próbuję ponownie…',busy:'Serwer danych mapy jest zajęty. Spróbuj za minutę.',
  priceUnk:'Cena nieznana',underground:'Podziemny',garage:'Parking wielopoziomowy',street:'Parking przy ulicy',lot:'Parking',moto:'Parking dla motocykli',here:'Jesteś tutaj',
  found:'Znaleziono {n} · {f} darmowych · {p} płatnych',soonCount:' · {s} zwalnia się',noneType:'Brak tego typu w pobliżu. Wybierz „Wszystkie”.',noneAll:'Brak parkingów w promieniu 1,5 km. Spróbuj innego miejsca.',
@@ -275,6 +288,7 @@ async function load(lat, lon){
       };
     }).filter(Boolean).sort((a,b) => a.d - b.d);
     render();
+    if (places.length) maybeAskFollow();
   }catch(err){ status('busy'); }
 }
 
@@ -396,6 +410,25 @@ document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () =
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
   render();
 }));
+
+// ---- Follow us (optional, the app always works without it) ----
+const LINKS = [
+  {name:'YouTube', icon:'▶️', url:'https://youtube.com/@fouadelfahli'}
+];
+$('links').innerHTML = LINKS.map(l => `<a href="${l.url}" target="_blank" rel="noopener"><span>${l.icon}</span>${esc(l.name)}</a>`).join('');
+const openSheet = () => { $('toast').classList.remove('on'); $('sheet').classList.add('on'); };
+$('fol').addEventListener('click', openSheet);
+$('toastGo').addEventListener('click', openSheet);
+$('toastX').addEventListener('click', () => $('toast').classList.remove('on'));
+$('sheetX').addEventListener('click', () => $('sheet').classList.remove('on'));
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
+function maybeAskFollow(){
+  const last = +localStorage.getItem('parknear-asked') || 0;
+  if (Date.now() - last < 3 * 86400000) return;
+  localStorage.setItem('parknear-asked', Date.now());
+  setTimeout(() => $('toast').classList.add('on'), 4000);
+  setTimeout(() => $('toast').classList.remove('on'), 16000);
+}
 
 $('grow').addEventListener('click', () => {
   const big = document.querySelector('main').classList.toggle('big');
